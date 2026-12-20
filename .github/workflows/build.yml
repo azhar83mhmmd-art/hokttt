@@ -19,8 +19,17 @@ jobs:
       - name: Install Android platform
         run: |
           SDKM=$(command -v sdkmanager || ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -1)
+          set +o pipefail
           yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" "platforms;android-37" "build-tools;36.0.0"
+          echo "== Platform yang tersedia =="
+          "$SDKM" --list 2>/dev/null | grep -E "platforms;android-3[5-9]" | sort -u || true
+          PLAT=$("$SDKM" --list 2>/dev/null | grep -oE "platforms;android-37[^ ]*" | sort -u | head -1)
+          echo "Platform dipilih: $PLAT"
+          if [ -n "$PLAT" ]; then
+            "$SDKM" "$PLAT" "build-tools;36.0.0"
+          else
+            echo "Platform 37 tidak ada di sdkmanager; biarkan Gradle yang mengunduh."
+          fi
 
       - uses: gradle/actions/setup-gradle@v5
 
